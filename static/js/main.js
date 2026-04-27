@@ -1,3 +1,4 @@
+
 const monthYear = document.getElementById("month_year");
 const dayNamesContainer = document.querySelector(".days_week-calendar");
 const calendar = document.querySelector(".full-calendar");

@@ -5,18 +5,26 @@ from models import DB
 
 app = Flask(__name__)
 
+# Простой словарь с паролями (в реальном проекте лучше использовать хеширование!)
 pas = {"admin": "123"}
+
 
 @app.route('/')
 def index():
-    adm = request.cookies.get('adm')
-    return render_template("index.html", show_admin=(adm == '1'))
+    # Проверяем, авторизован ли как админ
+    is_admin = request.cookies.get('adm') == '1'
+    return render_template(
+        "index.html",
+        is_admin=is_admin
+    )
+
 
 @app.route('/admin')
 def admin_page():
     if request.cookies.get('adm') != '1':
         return redirect('/')
     return render_template("admin.html")
+
 
 @app.route('/auth', methods=['POST'])
 def auth():
@@ -25,36 +33,44 @@ def auth():
 
     if username in pas and pas[username] == password:
         res = make_response(redirect('/admin'))
-        res.set_cookie('adm', '1')
+        res.set_cookie('adm', '1', httponly=True)  # httponly — хорошая практика
         return res
     else:
         res = make_response(redirect('/'))
-        res.set_cookie('adm', '0')
+        res.set_cookie('adm', '0', httponly=True)
         return res
+
+
+@app.route('/logout')
+def logout():
+    res = make_response(redirect('/'))
+    res.set_cookie('adm', '', expires=0)  # удаляем куки
+    return res
+
 
 @app.route("/add_event", methods=["POST"])
 def add_event():
-    if request.cookies.get("adm") != "1": 
+    if request.cookies.get("adm") != "1":
         return jsonify({"error": "unauthorized"}), 401
 
     data = request.get_json()
     if not data:
         return jsonify({"error": "No JSON data received"}), 400
 
-    date = data.get("date")  # Добавлено: дата
+    date = data.get("date")
     title = data.get("title")
     members = data.get("members")
     start_time = data.get("start_time")
 
-    if not date or not title or not start_time:  # Добавлено проверка date
+    if not date or not title or not start_time:
         return jsonify({"error": "missing data"}), 400
 
     try:
         con = sqlite3.connect("calendar.db")
         cur = con.cursor()
         cur.execute(
-            "INSERT INTO events (date, title, members, start_time) VALUES (?, ?, ?, ?)",  # Добавлено date
-            (date, title, members, start_time)  # Добавлено date
+            "INSERT INTO events (date, title, members, start_time) VALUES (?, ?, ?, ?)",
+            (date, title, members, start_time)
         )
         con.commit()
     except Exception as e:
@@ -89,4 +105,4 @@ def get_events():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=port, debug=True)

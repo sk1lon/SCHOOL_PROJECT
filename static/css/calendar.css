@@ -91,13 +91,13 @@
 
 /* Сегодняшний день (если есть событие — синий приоритетнее красного) */
 .days-calendar span.today.has-event {
-    background-color: #0066cc !important;
+    background-color: #0066cc;
     color: white !important;
     border: 3px solid #004080;
 }
 
 /* Обычный сегодняшний день (без события) */
 .days-calendar span.today {
-    background-color: #ff0000;
+    background-color: #ff0000 !important;
     color: white;
 }
